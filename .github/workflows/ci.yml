@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Run converter unit tests
+        run: uv run --with numpy python3 -m unittest discover -s . -p "test_*.py" -v
+      - name: Smoke test CLI --help
+        run: uv run ./convert_hf_qwen3_asr.py --help
