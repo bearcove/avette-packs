@@ -429,7 +429,17 @@ def resolve_source_dir(source: str, revision: str | None = None) -> tuple[Path, 
         snapshot_download(
             repo_id=source,
             revision=revision,
-            allow_patterns=["*.safetensors", "vocab.json", "merges.txt", "config.json", "generation_config.json"],
+            allow_patterns=[
+                "*.safetensors",
+                "vocab.json",
+                "merges.txt",
+                "config.json",
+                "generation_config.json",
+                "LICENSE",
+                "LICENSE.*",
+                "NOTICE",
+                "NOTICE.*",
+            ],
         )
     )
     return downloaded, source
@@ -559,7 +569,17 @@ def convert_checkpoint(
         write_aligned_safetensors(out_tensors, metadata, model_out)
 
         copied_files = ["model.safetensors"]
-        for companion in ("vocab.json", "merges.txt", "config.json", "generation_config.json"):
+        for companion in (
+            "vocab.json",
+            "merges.txt",
+            "config.json",
+            "generation_config.json",
+            "LICENSE",
+            "LICENSE.txt",
+            "LICENSE.md",
+            "NOTICE",
+            "NOTICE.txt",
+        ):
             src = source_dir / companion
             if src.is_file():
                 shutil.copyfile(src, stage / companion)
