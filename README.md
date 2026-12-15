@@ -4,9 +4,20 @@ Tools and format specification for building custom **Avette** MLX speech packs (
 
 Avette runs quantized Qwen3-ASR speech models locally on Apple Silicon. With this repository, you can convert any compatible Qwen3-ASR fine-tune — such as the National Library of Norway's **Nordlyd** (Norwegian Bokmål & Nynorsk) or community/minority-language models (e.g. Northern, Lule, or Southern Sámi) — into a local Avette pack folder and load it straight into Avette.
 
-## Quickstart
+## Hosted community packs (no conversion needed)
 
-`convert_hf_qwen3_asr.py` is a standalone, pure-NumPy converter with PEP 723 metadata — no PyTorch or MLX runtime is required.
+Ready-to-use packs hosted on Avette's CDN (`models.avette.eu`) can be installed directly inside **Avette 1.0.10+**:
+
+- **Nordlyd 1.7B (Norwegian)** — converted from [NbAiLab/nordlyd-asr-qwen1.7b-dec26preview](https://huggingface.co/NbAiLab/nordlyd-asr-qwen1.7b-dec26preview) (National Library of Norway / Nasjonalbiblioteket, Apache-2.0; upstream `LICENSE` and `NOTICE` bundled). Supports **Norwegian (Bokmål)**, **Norwegian (Nynorsk)**, and **English**.
+  1. Open **Avette Settings → Pack and mods**.
+  2. Click **Change** next to the active pack and pick **Nordlyd 1.7B (Norwegian)**.
+  3. Open **Avette Settings → Languages** and add **Norsk (bokmål)** and/or **Norsk (nynorsk)**.
+
+![Avette Settings — Pack and mods](./docs/images/settings-pack-and-mods.png)
+
+## Quickstart: converting your own Hugging Face checkpoint
+
+`convert_hf_qwen3_asr.py` is a standalone, pure-NumPy converter with PEP 723 metadata — no PyTorch or MLX runtime is required (tested on macOS `arm64`, Linux `x86_64`, and Linux `aarch64`).
 
 ### Run directly with `uv`
 
@@ -42,15 +53,17 @@ uv run ./convert_hf_qwen3_asr.py \
   --languages "Northern Sami,Norwegian,English"
 ```
 
-## Loading a pack in Avette
+## Loading a local pack folder in Avette
 
 1. Open **Avette Settings → Pack and mods**.
 2. Click **Choose…** next to **Load a pack folder** and select your converted folder.
 3. Avette validates the pack header, architecture, and tokenizer, then switches to it live without restarting.
-4. Open **Avette Settings → Languages** to select the languages your pack supports.
+4. Open **Avette Settings → Languages** to search for and select the languages your pack supports (e.g. `bokmål`, `nynorsk`, `sámi`, or any custom language name declared in `pack.json` / `config.json`).
 5. Click **Use default** on the **Load a pack folder** row at any time to switch back to Avette's built-in pack.
 
-> **Note:** Custom pack loading in Settings and pack-declared / multi-word languages (such as `"Norwegian"` and `"Norwegian Nynorsk"`) require **Avette 1.0.9** or later (**Avette Settings → Updates → Check for Updates…**).
+![Avette Settings — Languages](./docs/images/settings-languages.png)
+
+> **Note:** Built-in CDN pack switching (`Change → Nordlyd 1.7B (Norwegian)`), custom pack folder loading, and pack-declared / multi-word languages (such as `"Norwegian"` and `"Norwegian Nynorsk"`) require **Avette 1.0.10** or later (**Avette Settings → Updates → Check for Updates…**).
 
 ## Converter options
 
