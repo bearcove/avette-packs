@@ -50,7 +50,7 @@ uv run ./convert_hf_qwen3_asr.py \
 4. Open **Avette Settings → Languages** to select the languages your pack supports.
 5. Click **Use default** on the **Load a pack folder** row at any time to switch back to Avette's built-in pack.
 
-> **Note:** Custom pack loading in Settings and pack-declared / multi-word languages (such as `"Norwegian"` and `"Norwegian Nynorsk"`) are available starting in Avette Canary (build 13900+) and the next Stable release. To try Canary in Avette 1.0.8+, open **Avette Settings → Updates**, switch **Update channel** to **Canary**, and click **Check for Updates…** (you can switch back or use **Download Stable…** anytime).
+> **Note:** Custom pack loading in Settings and pack-declared / multi-word languages (such as `"Norwegian"` and `"Norwegian Nynorsk"`) require **Avette 1.0.9** or later (**Avette Settings → Updates → Check for Updates…**).
 
 ## Converter options
 
