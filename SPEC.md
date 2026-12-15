@@ -55,6 +55,18 @@ PyTorch stores 2D convolution weights in `[out_channels, in_channels, kH, kW]` o
 
 For `encoder.conv2d1.weight`, `encoder.conv2d2.weight`, and `encoder.conv2d3.weight`, transpose axes `(0, 2, 3, 1)` before writing in `BF16`.
 
+### Encoder sinusoidal positional embedding
+
+Hugging Face Qwen3-ASR checkpoints compute the audio encoder's Whisper-style sinusoidal positional table at runtime rather than serializing it, while Avette's strict `MLXPack` loader requires every module parameter to be present in `model.safetensors`.
+
+Synthesize `encoder.positionalEmbedding.embedding` (`F32`, shape `[113, d_model]`, where `113 = maxPostCNN (13) + 100` and `d_model` is `1024` for 1.7B or `896` for 0.6B):
+
+```text
+half = d_model / 2
+inv[i] = exp(-(ln(10000.0) / (half - 1)) * i)   for i in 0..half
+embedding[pos] = [sin(pos * inv[0..half]), cos(pos * inv[0..half])]   for pos in 0..113
+```
+
 ## 4. Affine quantization (`MLX.quantized`)
 
 Quantized 2D linear and embedding weights (`[out, in]`) are stored as three sibling tensors replacing `<name>.weight`:

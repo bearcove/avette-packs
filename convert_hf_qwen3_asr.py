@@ -281,6 +281,15 @@ def is_encoder_quant_target(rel_key: str) -> bool:
     return rel_key in ENCODER_QUANT_EXACT or rel_key.endswith(ENCODER_QUANT_SUFFIXES)
 
 
+def sinusoidal_position_embedding(max_len: int, d_model: int, max_timescale: float = 10000.0) -> np.ndarray:
+    """Whisper-convention sinusoidal position table (`[sin..., cos...]`, F32) matching MLXQwen3."""
+    half = d_model // 2
+    log_inc = np.float32(np.log(np.float32(max_timescale)) / np.float32(half - 1))
+    inv = np.exp(-log_inc * np.arange(half, dtype=np.float32)).astype(np.float32)
+    angles = np.arange(max_len, dtype=np.float32)[:, None] * inv[None, :]
+    return np.ascontiguousarray(np.concatenate([np.sin(angles), np.cos(angles)], axis=1), dtype=np.float32)
+
+
 def detect_architecture(decoder_hidden: int, encoder_d_model: int, encoder_layers: int) -> str:
     if decoder_hidden == 2048:
         return "qwen3-asr-1.7b"
@@ -386,6 +395,10 @@ def verify_pack(pack_dir: Path) -> dict[str, Any]:
             raise ValueError(f"Tensor {name!r} starts at unaligned offset {start}")
         if end < start:
             raise ValueError(f"Tensor {name!r} has negative length")
+
+    pos_entry = reader.tensors.get("encoder.positionalEmbedding.embedding")
+    if pos_entry is None or pos_entry.get("dtype") != "F32" or len(pos_entry.get("shape", [])) != 2:
+        raise ValueError("Missing required F32 2D tensor 'encoder.positionalEmbedding.embedding'")
 
     pack_meta = None
     pack_json = pack_dir / "pack.json"
@@ -515,6 +528,11 @@ def convert_checkpoint(
             "Checkpoint did not contain expected Qwen3-ASR thinker.model.norm.weight and "
             "thinker.audio_tower.ln_post.weight tensors."
         )
+
+    # Emit the audio encoder's fixed Whisper sinusoidal position table (maxPostCNN=13 + 100 = 113 rows),
+    # which Hugging Face Qwen3-ASR checkpoints compute at runtime rather than serializing.
+    pos_emb = sinusoidal_position_embedding(max_len=113, d_model=encoder_d_model)
+    out_tensors["encoder.positionalEmbedding.embedding"] = ("F32", list(pos_emb.shape), pos_emb.tobytes())
 
     arch = detect_architecture(decoder_hidden, encoder_d_model, len(encoder_layer_indices))
     dec_label = format_affine_quant(dec_spec)

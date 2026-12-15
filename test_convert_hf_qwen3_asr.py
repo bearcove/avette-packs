@@ -143,6 +143,16 @@ class ConvertHFQwen3ASRTests(unittest.TestCase):
             # Conv2d must be transposed [4, 1, 3, 3] -> [4, 3, 3, 1].
             self.assertEqual(reader.tensors["encoder.conv2d1.weight"]["shape"], [4, 3, 3, 1])
 
+            # Synthesized encoder sinusoidal positional embedding (F32 [113, 1024]).
+            pos_entry = reader.tensors["encoder.positionalEmbedding.embedding"]
+            self.assertEqual(pos_entry["dtype"], "F32")
+            self.assertEqual(pos_entry["shape"], [113, 1024])
+            pos_arr = np.frombuffer(reader.read_raw("encoder.positionalEmbedding.embedding"), dtype=np.float32).reshape(
+                113, 1024
+            )
+            self.assertTrue(np.allclose(pos_arr[0, :512], 0.0))
+            self.assertTrue(np.allclose(pos_arr[0, 512:], 1.0))
+
             # pack.json & SHA256SUMS written and valid.
             pack_json = json.loads((out / "pack.json").read_text(encoding="utf-8"))
             self.assertEqual(pack_json["display_name"], "Nordlyd 1.7B")
