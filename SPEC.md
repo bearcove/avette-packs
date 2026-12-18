@@ -131,6 +131,22 @@ Avette resolves a pack's supported languages in this order:
 
 Each entry is the exact language name that appears after `language ` in the Qwen3-ASR assistant header (for example, `"Norwegian"`, `"Norwegian Nynorsk"`, `"Northern Sami"`, `"Lule Sami"`, `"Southern Sami"`, `"English"`). Avette dynamically BPE-tokenizes `" " + name` using the pack's own `vocab.json` + `merges.txt`, so multi-word and multi-token language names work automatically.
 
+### Optional preserve-language system token (`<notranslate>`)
+
+Some fine-tuned checkpoints (such as NbAiLab's Nordlyd) treat `language <X><asr_text>` as a forced output/translation target and require a custom system-turn token (e.g. `<notranslate>`, token ID `151684`) to keep spoken languages untranslated during multi-language dictation.
+
+A pack may opt in via `pack.json` (or `model.safetensors` `__metadata__`):
+
+```json
+{
+  "preserve_language_token": "<notranslate>",
+  "preserve_language_token_id": 151684,
+  "preserve_language_default_target": "Norwegian"
+}
+```
+
+When present and the user has multiple languages (or Automatic) selected, Avette prepends `<|im_start|>system\n<token_id><|im_end|>\n`, sets the assistant language header to the user's selected non-English language (falling back to `preserve_language_default_target`), and strips inline special language markers (e.g. `<lang_no>`, `<lang_en>`) while preserving clean word spacing. Ordinary packs that omit these fields are completely unaffected.
+
 ## 6. Validation rules on load
 
 When a user selects a folder via **Avette Settings → Pack and mods → Load a pack folder**, Avette verifies:

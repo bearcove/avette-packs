@@ -185,6 +185,26 @@ class ConvertHFQwen3ASRTests(unittest.TestCase):
                 ["Northern Sami", "Lule Sami", "Norwegian Nynorsk"],
             )
 
+    def test_notranslate_token_detected_from_added_tokens(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            src = tmp_path / "hf"
+            out = tmp_path / "pack"
+            self._make_fake_hf_checkpoint(src, support_languages=["Norwegian", "Norwegian Nynorsk", "English"])
+            (src / "added_tokens.json").write_text(
+                json.dumps({"<notranslate>": 151684, "<lang_no>": 151685, "<lang_en>": 151687}),
+                encoding="utf-8",
+            )
+            summary = convert_checkpoint(src, out, display_name="Nordlyd 1.7B")
+            self.assertEqual(summary["metadata"]["preserve_language_token_id"], "151684")
+            self.assertEqual(summary["metadata"]["preserve_language_token"], "<notranslate>")
+            self.assertEqual(summary["metadata"]["preserve_language_default_target"], "Norwegian")
+            pack_json = json.loads((out / "pack.json").read_text(encoding="utf-8"))
+            self.assertEqual(pack_json["preserve_language_token_id"], 151684)
+            self.assertEqual(pack_json["preserve_language_token"], "<notranslate>")
+            self.assertEqual(pack_json["preserve_language_default_target"], "Norwegian")
+            self.assertTrue((out / "added_tokens.json").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

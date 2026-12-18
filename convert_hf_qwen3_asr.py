@@ -433,6 +433,7 @@ def resolve_source_dir(source: str, revision: str | None = None) -> tuple[Path, 
                 "*.safetensors",
                 "vocab.json",
                 "merges.txt",
+                "added_tokens.json",
                 "config.json",
                 "generation_config.json",
                 "LICENSE",
@@ -476,6 +477,24 @@ def convert_checkpoint(
     resolved_languages = languages
     if resolved_languages is None:
         resolved_languages = extract_languages_from_config(source_dir / "config.json")
+
+    added_tokens_path = source_dir / "added_tokens.json"
+    preserve_tok_name: str | None = None
+    preserve_tok_id: int | None = None
+    if added_tokens_path.is_file():
+        try:
+            added_tokens = json.loads(added_tokens_path.read_text(encoding="utf-8"))
+            if isinstance(added_tokens, dict) and isinstance(added_tokens.get("<notranslate>"), int):
+                preserve_tok_name = "<notranslate>"
+                preserve_tok_id = int(added_tokens["<notranslate>"])
+        except Exception:
+            pass
+    preserve_default_target: str | None = None
+    if preserve_tok_id is not None and resolved_languages:
+        preserve_default_target = next(
+            (lang for lang in resolved_languages if lang.lower() != "english"),
+            resolved_languages[0],
+        )
 
     out_tensors: dict[str, tuple[str, list[int], bytes]] = {}
     decoder_hidden: int | None = None
@@ -560,6 +579,12 @@ def convert_checkpoint(
         metadata["display_name"] = display_name.strip()
     if resolved_languages:
         metadata["supported_languages"] = json.dumps(resolved_languages, ensure_ascii=False)
+    if preserve_tok_id is not None:
+        metadata["preserve_language_token_id"] = str(preserve_tok_id)
+        if preserve_tok_name:
+            metadata["preserve_language_token"] = preserve_tok_name
+        if preserve_default_target:
+            metadata["preserve_language_default_target"] = preserve_default_target
 
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out_dir.parent, prefix=".avette-pack-stage-") as tmp:
@@ -572,6 +597,7 @@ def convert_checkpoint(
         for companion in (
             "vocab.json",
             "merges.txt",
+            "added_tokens.json",
             "config.json",
             "generation_config.json",
             "LICENSE",
@@ -598,6 +624,12 @@ def convert_checkpoint(
             pack_meta["source_model"] = source_label
         if resolved_languages:
             pack_meta["supported_languages"] = resolved_languages
+        if preserve_tok_id is not None:
+            pack_meta["preserve_language_token_id"] = preserve_tok_id
+            if preserve_tok_name:
+                pack_meta["preserve_language_token"] = preserve_tok_name
+            if preserve_default_target:
+                pack_meta["preserve_language_default_target"] = preserve_default_target
         (stage / "pack.json").write_text(json.dumps(pack_meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         copied_files.append("pack.json")
 
